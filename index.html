@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Type play</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LADDER-GEN | MEDIA ENGINE</title>
+    <!-- 核心库 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <style>
+        :root {
+            --bg-sidebar: #ffffff; 
+            --sidebar-width: 280px;
+            --border-color: #e5e5e5;
+            --text-main: #111111;
+            --text-secondary: #999999;
+            --font-main: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+
+        body { 
+            margin: 0; 
+            background: #eee;
+            color: var(--text-main); 
+            font-family: var(--font-main); 
+            display: flex; 
+            height: 100vh;
+            overflow: hidden;
+            cursor: default;
+            /* 解决移动端/旧版浏览器滚动限制 */
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* 侧边栏 */
+        .sidebar { 
+            width: var(--sidebar-width);
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 30px 24px;
+            flex-shrink: 0;
+            z-index: 10;
+            overflow-y: auto;
+        }
+
+        .group { display: flex; flex-direction: column; gap: 12px; margin-bottom: 28px; }
+
+        /* 右侧显示区域 */
+        .main-content {
+            flex-grow: 1;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background-color: #d0d0d0;
+            position: relative;
+        }
+
+        /* 画布兼容性优化 */
+        canvas { 
+            display: block; 
+            max-height: 80%; 
+            max-width: 90%;
+            /* 兼容旧版 Safari 的比例控制 */
+            aspect-ratio: 3 / 4; 
+            background: #fff;
+            box-shadow: none !important; 
+            border: none !important;
+            object-fit: contain;
+        }
+
+        .item { display: flex; flex-direction: column; gap: 4px; }
+        .label-row { display: flex; justify-content: space-between; align-items: center; }
+
+        label { 
+            font-size: 9px; 
+            color: var(--text-secondary); 
+            text-transform: uppercase; 
+            letter-spacing: 1px;
+            font-weight: 300; 
+        }
+
+        .font-icon-btn {
+            display: flex; align-items: center; gap: 4px;
+            cursor: pointer; color: var(--text-secondary); 
+        }
+        .font-icon-btn svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 2px; }
+        .font-icon-btn span { 
+            font-size: 9px; font-weight: 300; 
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+
+        .color-custom-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            margin-top: 2px;
+        }
+        .color-item { display: flex; align-items: center; gap: 8px; }
+        .color-item span { font-size: 11px; font-weight: 900; color: #555; }
+        .color-item input[type="color"] {
+            -webkit-appearance: none; border: 1px solid #888;
+            width: 80px; height: 24px; background: none; cursor: pointer; padding: 0;
+        }
+        /* 兼容不同浏览器的色彩选择器外观 */
+        .color-item input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        .color-item input[type="color"]::-webkit-color-swatch { border: none; }
+        .color-item input[type="color"]::-moz-color-swatch { border: none; }
+
+        .upload-zone { border: 1px dashed #ccc; padding: 12px; text-align: center; cursor: pointer; position: relative; }
+        .upload-zone span { font-size: 10px; color: #666; font-weight: bold; display: flex; align-items: center; gap: 6px; justify-content: center; }
+
+        .btn-clear { font-size: 8px; color: #999; cursor: pointer; text-align: center; margin-top: 2px; font-weight: 300; }
+
+        textarea {
+            background: transparent; border: 1px solid #ddd;
+            color: #000; padding: 4px 0; font-size: 16px;
+            font-weight: 700; outline: none; border-width: 0 0 1px 0;
+            resize: none; line-height: 1.1; overflow: hidden;
+            font-family: inherit; letter-spacing: 0.5px;
+        }
+
+        input[type="range"] { -webkit-appearance: none; width: 100%; background: transparent; height: 14px; cursor: pointer; }
+        input[type="range"]::-webkit-slider-runnable-track { width: 100%; height: 1px; background: #ccc; }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 10px; width: 10px;
+            background: #000; margin-top: -4.5px; border-radius: 0;
+        }
+        input[type="range"]::-moz-range-thumb {
+            height: 10px; width: 10px; background: #000; border: none; border-radius: 0;
+        }
+
+        button { 
+            cursor: pointer; padding: 12px; background: #000; 
+            border: none; color: #fff; font-size: 10px;
+            font-weight: 300; text-transform: uppercase; letter-spacing: 2px;
+            transition: opacity 0.2s;
+        }
+        button:active { opacity: 0.7; }
+
+        .download-group { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 2px; }
+        .download-group button { padding: 8px; font-size: 8px; background: #fff; color: #000; border: 1px solid #000; }
+        .download-group button:hover { background: #000; color: #fff; }
+
+        .info { 
+            margin-top: auto; font-size: 8px; color: #bbbbbb; 
+            text-transform: uppercase; font-weight: 200; letter-spacing: 1.5px;
+            -webkit-font-smoothing: antialiased;
+        }
+    </style>
+</head>
+<body>
+<aside class="sidebar">
+    <div class="group">
+        <div class="item">
+            <label>媒体上传 MEDIA</label>
+            <div class="upload-zone" id="dropZone">
+                <span id="uploadStatus">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v14M5 10l7-7 7 7M5 21h14"/></svg>
+                    UPLOAD IMAGE
+                </span>
+                <input type="file" id="mediaUpload" accept="image/*,video/*,.svg,.glb" style="position:absolute; width:100%; height:100%; opacity:0; cursor:pointer; left:0; top:0;">
+            </div>
+            <div class="btn-clear" id="clearMedia" style="display:none;">清除媒体并返回文本</div>
+        </div>
+        <div class="item">
+            <div class="label-row">
+                <label>文本内容 TEXT</label>
+                <label for="fontUpload" class="font-icon-btn" id="fontIconBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3v13M7 8l5-5 5 5M5 20h14"/>
+                    </svg>
+                    <span>Font</span>
+                </label>
+                <div id="fontNameContainer" style="display:none; align-items:center; gap:6px; font-size:9px; color:var(--text-main); font-weight:300;">
+                    <span id="fontNameDisplay" style="text-transform:uppercase; letter-spacing:1px; max-width:85px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
+                    <span id="clearFontBtn" style="cursor:pointer; color:var(--text-secondary); font-size:11px; padding: 0 2px;">✕</span>
+                </div>
+                <input type="file" id="fontUpload" accept=".ttf,.otf" style="display:none;">
+            </div>
+            <textarea id="textInput" rows="1">2026
+DESIGN</textarea>
+        </div>
+    </div>
+    <div class="group">
+        <div class="item">
+            <label>色彩自定义 COLORS</label>
+            <div class="color-custom-group">
+                <div class="color-item"><span>BG</span><input type="color" id="bgColor" value="#ffffff"></div>
+                <div class="color-item"><span>FG</span><input type="color" id="fgColor" value="#111111"></div>
+            </div>
+        </div>
+    </div>
+    <div class="group">
+        <div class="item"><label>字间距 LETTER SPACING</label><input type="range" id="letterSpacing" min="-80" max="100" value="0"></div>
+        <div class="item"><label>行间距 LINE SPACING</label><input type="range" id="lineSpacing" min="5" max="30" value="11"></div>
+        <div class="item"><label>主体识别 RECOGNITION</label><input type="range" id="recognition" min="1" max="200" value="100"></div>
+        <div class="item"><label>线条密度 DENSITY</label><input type="range" id="cols" min="20" max="250" value="100"></div>
+        <div class="item"><label>垂直分辨率 RESOLUTION</label><input type="range" id="rows" min="10" max="250" value="120"></div>
+        <div class="item"><label>最大宽度 WIDTH</label><input type="range" id="maxWidth" min="1" max="25" value="8"></div>
+    </div>
+    <div class="group">
+        <div class="item">
+            <div class="label-row"><label>导出文件 DOWNLOAD</label><div class="font-icon-btn" id="resetAllBtn"><span>RESET</span></div></div>
+            <div class="download-group">
+                <button onclick="downloadImg('jpg')">JPG</button>
+                <button onclick="downloadImg('png')">PNG</button>
+                <button onclick="downloadSVG()">SVG</button>
+                <button onclick="downloadMP4()" id="mp4Btn">MP4</button>
+            </div>
+        </div>
+    </div>
+    <div class="info">COPYRIGHT © 2026 TYPE PLAY. ALL RIGHTS RESERVED.</div>
+</aside>
+<main class="main-content" id="canvasContainer">
+    <canvas id="canvas"></canvas>
+</main>
+<video id="hiddenVideo" loop muted playsinline style="display:none;"></video>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const textInput = document.getElementById('textInput');
+    const fontUpload = document.getElementById('fontUpload');
+    const mediaUpload = document.getElementById('mediaUpload');
+    const hiddenVideo = document.getElementById('hiddenVideo');
+    const uploadStatus = document.getElementById('uploadStatus');
+    const clearBtn = document.getElementById('clearMedia');
+    const resetAllBtn = document.getElementById('resetAllBtn');
+    
+    let currentScale = 1.0; 
+    let activeMedia = null; 
+    let mediaType = 'text'; 
+    let canvasDim = { w: 900, h: 1200 }; 
+    let customFontFamily = 'Arial'; 
+
+    let threeScene, threeCamera, threeRenderer, gltfModel;
+    const glbCanvas = document.createElement('canvas');
+    let baseCameraZ = 10; 
+
+    let densityCache = null; 
+    let isRendering = false;
+    let nextFrameForceResample = false;
+
+    // 健壮的核心绘制函数
+    function coreDraw(targetCtx, w, h, scale, exportDpi = 1, forceResample = false) {
+        const numCols = Math.max(10, Math.floor(parseInt(document.getElementById('cols').value) * (w / (1200 * exportDpi))));
+        const numRows = Math.max(10, Math.floor(parseInt(document.getElementById('rows').value) * (h / (800 * exportDpi))));
+        const maxWidth = parseInt(document.getElementById('maxWidth').value) * exportDpi;
+        const recognitionVal = parseInt(document.getElementById('recognition').value) / 100;
+        const fgColor = document.getElementById('fgColor').value;
+        const bgColor = document.getElementById('bgColor').value;
+
+        targetCtx.fillStyle = bgColor; 
+        targetCtx.fillRect(0, 0, w, h);
+
+        let grid = [];
+        if (!forceResample && densityCache && densityCache.cols === numCols && densityCache.rows === numRows) {
+            grid = densityCache.data;
+        } else {
+            const memCanvas = document.createElement('canvas'); 
+            const mctx = memCanvas.getContext('2d', { willReadFrequently: true });
+            memCanvas.width = w; memCanvas.height = h; 
+            mctx.fillStyle = "white"; mctx.fillRect(0, 0, w, h);
+
+            if (mediaType === 'text') {
+                const fontSize = Math.min(w, h) * 0.18;
+                const lineHeight = fontSize * (parseInt(document.getElementById('lineSpacing').value) / 10);
+                mctx.fillStyle = "black"; 
+                mctx.font = `900 ${fontSize}px "${customFontFamily}", sans-serif`;
+                mctx.textAlign = "center"; 
+                mctx.textBaseline = "middle";
+                
+                // 兼容性检查：部分旧浏览器不支持 canvas.letterSpacing
+                const spacing = parseInt(document.getElementById('letterSpacing').value) * exportDpi;
+                if ('letterSpacing' in mctx) {
+                    mctx.letterSpacing = `${spacing}px`;
+                }
+                
+                const lines = textInput.value.split('\n');
+                const startY = (h - (lines.length - 1) * lineHeight) / 2;
+                lines.forEach((line, i) => {
+                    mctx.fillText(line, w / 2, startY + (i * lineHeight));
+                });
+            } else if (mediaType === 'glb' && threeRenderer) {
+                threeRenderer.setSize(w, h, false); 
+                threeCamera.aspect = w / h;
+                threeCamera.position.z = threeCamera.aspect < 1 ? baseCameraZ / threeCamera.aspect : baseCameraZ;
+                threeCamera.updateProjectionMatrix(); 
+                threeRenderer.render(threeScene, threeCamera);
+                mctx.drawImage(glbCanvas, 0, 0, w, h);
+            } else if (activeMedia) {
+                const sW = activeMedia.videoWidth || activeMedia.width || 1;
+                const sH = activeMedia.videoHeight || activeMedia.height || 1;
+                const fr = Math.min(w / sW, h / sH); 
+                const dW = sW * fr; 
+                const dH = sH * fr;
+                mctx.drawImage(activeMedia, (w - dW) / 2, (h - dH) / 2, dW, dH);
+            }
+
+            const imgData = mctx.getImageData(0, 0, w, h).data;
+            const cellW = w / numCols; 
+            const cellH = h / numRows;
+            const step = Math.max(1, Math.floor(2 * exportDpi));
+
+            for (let i = 0; i < numCols; i++) {
+                const cx = i * cellW + cellW / 2;
+                for (let j = 0; j < numRows; j++) {
+                    const sy_pos = j * cellH; 
+                    let bt = 0, sc = 0;
+                    for (let sy = 0; sy < cellH; sy += step) {
+                        for (let sx = -cellW/2; sx < cellW/2; sx += step) {
+                            const px = Math.floor(cx + sx), py = Math.floor(sy_pos + sy);
+                            if (px >= 0 && px < w && py >= 0 && py < h) {
+                                const idx = (py * w + px) * 4; 
+                                bt += (imgData[idx] + imgData[idx+1] + imgData[idx+2]) / 3; 
+                                sc++;
+                            }
+                        }
+                    }
+                    grid.push({ cx, sy_pos, d: (1 - (bt / (sc || 1) / 255)) });
+                }
+            }
+            if (!forceResample) densityCache = { data: grid, cols: numCols, rows: numRows };
+        }
+
+        targetCtx.save(); 
+        targetCtx.translate(w / 2, h / 2); 
+        targetCtx.scale(scale, scale); 
+        targetCtx.translate(-w / 2, -h / 2);
+        targetCtx.fillStyle = fgColor;
+        const cH = h / numRows;
+        grid.forEach(cell => {
+            const d = cell.d * recognitionVal;
+            if (d > 0.05) {
+                let rw = 1.2 * exportDpi; 
+                if (d > 0.8) rw = maxWidth; 
+                else if (d > 0.5) rw = maxWidth * 0.6; 
+                else if (d > 0.2) rw = maxWidth * 0.3;
+                targetCtx.fillRect(cell.cx - rw / 2, cell.sy_pos, rw, cH + (0.5 * exportDpi));
+            }
+        });
+        targetCtx.restore();
+    }
+
+    function render(forceResample = true) {
+        if (forceResample) nextFrameForceResample = true;
+        if (isRendering) return;
+        isRendering = true;
+        window.requestAnimationFrame(() => {
+            canvas.width = canvasDim.w; canvas.height = canvasDim.h;
+            coreDraw(ctx, canvas.width, canvas.height, currentScale, 1, nextFrameForceResample);
+            isRendering = false; 
+            nextFrameForceResample = false;
+        });
+    }
+
+    // 交互监听
+    const inputElements = document.querySelectorAll('input, textarea');
+    inputElements.forEach(el => {
+        const eventType = el.type === 'color' ? 'input' : 'input';
+        el.addEventListener(eventType, () => render(el.type !== 'color'));
+    });
+
+    document.getElementById('canvasContainer').addEventListener('wheel', (e) => {
+        e.preventDefault(); 
+        currentScale = Math.min(Math.max(0.1, currentScale + (e.deltaY > 0 ? -0.05 : 0.05)), 8);
+        render(false);
+    }, { passive: false });
+
+    // 媒体处理：增加 GLB 加载错误捕获
+    mediaUpload.addEventListener('change', function(e) {
+        const file = e.target.files[0]; if (!file) return;
+        const url = URL.createObjectURL(file);
+        if (file.name.toLowerCase().endsWith('.glb')) {
+            mediaType = 'glb'; 
+            if(!threeScene) {
+                threeScene = new THREE.Scene(); threeScene.background = new THREE.Color(0xffffff);
+                threeCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+                threeRenderer = new THREE.WebGLRenderer({ canvas: glbCanvas, antialias: true, alpha: true });
+                threeScene.add(new THREE.AmbientLight(0xffffff, 1.0));
+            }
+            new THREE.GLTFLoader().load(url, (gltf) => {
+                if (gltfModel) threeScene.remove(gltfModel); 
+                gltfModel = gltf.scene;
+                const box = new THREE.Box3().setFromObject(gltfModel);
+                gltfModel.position.sub(box.getCenter(new THREE.Vector3()));
+                baseCameraZ = Math.max(box.getSize(new THREE.Vector3()).y, box.getSize(new THREE.Vector3()).x) * 1.5;
+                threeScene.add(gltfModel); render(true);
+            }, undefined, (err) => console.error("GLB Load Error", err));
+        } else if (file.type.startsWith('video/')) {
+            mediaType = 'video'; 
+            hiddenVideo.src = url; 
+            hiddenVideo.muted = true; // 确保静音以自动播放
+            hiddenVideo.play().catch(e => console.log("Auto-play blocked"));
+            activeMedia = hiddenVideo;
+            const videoLoop = () => { if(mediaType==='video'){ render(true); requestAnimationFrame(videoLoop); } };
+            videoLoop();
+        } else {
+            mediaType = 'image'; 
+            const img = new Image(); 
+            img.onload = () => { render(true); URL.revokeObjectURL(url); }; 
+            img.src = url; 
+            activeMedia = img;
+        }
+        uploadStatus.textContent = file.name.toUpperCase();
+        clearBtn.style.display = 'block';
+    });
+
+    // 字体上传兼容处理
+    fontUpload.addEventListener('change', function(e) {
+        const file = e.target.files[0]; if (!file) return;
+        const fontName = 'CustomFont_' + Date.now();
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const fontFace = new FontFace(fontName, event.target.result);
+            fontFace.load().then((loadedFace) => {
+                document.fonts.add(loadedFace);
+                customFontFamily = fontName; 
+                textInput.style.fontFamily = fontName;
+                document.getElementById('fontNameDisplay').textContent = file.name.split('.')[0]; 
+                document.getElementById('fontNameContainer').style.display = 'flex';
+                document.getElementById('fontIconBtn').style.display = 'none'; 
+                render(true);
+            }).catch(err => alert("字体加载失败: " + err));
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    document.getElementById('clearFontBtn').onclick = () => {
+        customFontFamily = 'Arial'; textInput.style.fontFamily = 'Arial';
+        document.getElementById('fontNameContainer').style.display = 'none'; 
+        document.getElementById('fontIconBtn').style.display = 'flex'; render(true);
+    };
+
+    clearBtn.onclick = () => { 
+        mediaType = 'text'; activeMedia = null; 
+        clearBtn.style.display = 'none'; 
+        uploadStatus.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v14M5 10l7-7 7 7M5 21h14"/></svg> UPLOAD IMAGE'; 
+        render(true); 
+    };
+    
+    resetAllBtn.onclick = () => window.location.reload();
+
+    // 导出功能增强
+    function downloadImg(format) {
+        const exportCanvas = document.createElement('canvas'); 
+        const eCtx = exportCanvas.getContext('2d');
+        const targetLongEdge = 3000; 
+        const dpiScale = targetLongEdge / 1200;
+        exportCanvas.width = canvasDim.w * dpiScale; 
+        exportCanvas.height = canvasDim.h * dpiScale;
+        coreDraw(eCtx, exportCanvas.width, exportCanvas.height, currentScale, dpiScale, true);
+        const link = document.createElement('a'); 
+        link.download = `ladder-gen-${Date.now()}.${format}`;
+        link.href = exportCanvas.toDataURL(format === 'png' ? 'image/png' : 'image/jpeg', 0.95); 
+        link.click();
+    }
+
+    function downloadSVG() {
+        const numCols = Math.max(10, Math.floor(parseInt(document.getElementById('cols').value)));
+        const numRows = Math.max(10, Math.floor(parseInt(document.getElementById('rows').value)));
+        const maxWidth = parseInt(document.getElementById('maxWidth').value);
+        const recognitionVal = parseInt(document.getElementById('recognition').value) / 100;
+        const fgColor = document.getElementById('fgColor').value;
+        const bgColor = document.getElementById('bgColor').value;
+
+        // 获取当前亮度的参考快照
+        const refCanvas = document.createElement('canvas'); 
+        refCanvas.width = 600; refCanvas.height = 800; // SVG 采样不需要太高分辨率
+        const rctx = refCanvas.getContext('2d');
+        coreDraw(rctx, refCanvas.width, refCanvas.height, 1.0, 0.5, true); 
+
+        let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasDim.w} ${canvasDim.h}">`;
+        svg += `<rect width="100%" height="100%" fill="${bgColor}"/>`;
+        svg += `<g transform="translate(${canvasDim.w/2},${canvasDim.h/2}) scale(${currentScale}) translate(${-canvasDim.w/2},${-canvasDim.h/2})">`;
+        
+        // 此处逻辑复用核心绘制算法的简化版用于生成矢量矩形
+        const cellW = canvasDim.w / numCols; 
+        const cellH = canvasDim.h / numRows;
+        // 重新遍历 grid 数据
+        densityCache.data.forEach(cell => {
+            const d = cell.d * recognitionVal;
+            if (d > 0.05) {
+                let rw = 1.2; 
+                if (d > 0.8) rw = maxWidth; else if (d > 0.5) rw = maxWidth * 0.6; else if (d > 0.2) rw = maxWidth * 0.3;
+                svg += `<rect x="${cell.cx - rw/2}" y="${cell.sy_pos}" width="${rw}" height="${cellH + 0.5}" fill="${fgColor}"/>`;
+            }
+        });
+
+        svg += `</g></svg>`; 
+        const blob = new Blob([svg], {type: 'image/svg+xml'});
+        const link = document.createElement('a'); 
+        link.href = URL.createObjectURL(blob); 
+        link.download = "ladder-gen-export.svg"; 
+        link.click();
+    }
+
+    async function downloadMP4() {
+        const btn = document.getElementById('mp4Btn'); 
+        btn.disabled = true; btn.style.opacity = '0.5';
+        
+        // 兼容性编码检测
+        const types = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+        const supportedType = types.find(t => MediaRecorder.isTypeSupported(t));
+        
+        if (!supportedType) {
+            alert("您的浏览器不支持视频录制");
+            btn.disabled = false; btn.style.opacity = '1';
+            return;
+        }
+
+        const stream = canvas.captureStream(30); 
+        const recorder = new MediaRecorder(stream, { mimeType: supportedType, videoBitsPerSecond: 5000000 });
+        const chunks = []; 
+        recorder.ondataavailable = e => chunks.push(e.data);
+        recorder.onstop = () => {
+            const blob = new Blob(chunks, { type: supportedType });
+            const link = document.createElement('a'); 
+            link.href = URL.createObjectURL(blob); 
+            link.download = `ladder-gen-video.${supportedType.includes('mp4') ? 'mp4' : 'webm'}`; 
+            link.click();
+            btn.disabled = false; btn.style.opacity = '1'; 
+        };
+        recorder.start(); 
+        setTimeout(() => recorder.stop(), 4000); 
+    }
+
+    window.onload = () => { 
+        textInput.style.height = (textInput.scrollHeight) + 'px'; 
+        render(true); 
+    };
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
